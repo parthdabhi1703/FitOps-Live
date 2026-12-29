@@ -13,7 +13,9 @@
 | Source Repository (`origin`) | `https://github.com/parthdabhi1703/fitops-local.git` |
 | Live Repository (`live`) | `https://github.com/parthdabhi1703/FitOps-Live.git` |
 | Default Branch | `main` |
-| Production Migration Commit SHA | `add760fe64eee8d303af1122ed4786857c8049e21caa79ea17619653095e8acd` |
+| Production Migration Commit SHA (local SHA-256 repo) | `add760fe64eee8d303af1122ed4786857c8049e21caa79ea17619653095e8acd` |
+| Published Release Commit SHA (`FitOps-Live` SHA-1 repo) | `7a33104682bf776f01fbb686ef4d734b1340c7c5` |
+| Hash Format Note | Local workspace `.git` uses `sha256` (rejected by GitHub); exported cleanly via `git archive` to a `sha1` repository and pushed to `FitOps-Live` `main` without force-push |
 | Secrets in Git History / Working Tree | **None detected** (verified with `git grep` & working-tree scan; `.env` & `server/.env` excluded by `.gitignore`) |
 
 ---
