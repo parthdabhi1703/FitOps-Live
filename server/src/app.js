@@ -55,23 +55,25 @@ export function createApp(env, { geminiClient = null, paymentFetchImpl } = {}) {
     })
   );
 
-  app.use(
-    cors({
-      origin(origin, callback) {
-        // Allow server-to-server requests (curl, k6, Postman) with no Origin header
-        if (!origin) return callback(null, true);
-        const normalized = origin.replace(/\/$/, '');
-        if (env.allowedOrigins.includes(normalized)) {
-          return callback(null, true);
-        }
-        return callback(new Error('Origin not allowed by CORS'));
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
-      exposedHeaders: ['X-FitOps-Instance'],
-    })
-  );
+  const corsOptions = {
+    origin(origin, callback) {
+      // Allow server-to-server requests (curl, k6, Postman) with no Origin header
+      if (!origin) return callback(null, true);
+      const normalized = origin.trim().replace(/\/+$/, '').toLowerCase();
+      if (env.allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+    exposedHeaders: ['X-FitOps-Instance'],
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   // Capture raw body for webhook HMAC verification while still parsing JSON cleanly
   app.use(

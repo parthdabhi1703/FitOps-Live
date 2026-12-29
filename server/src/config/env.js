@@ -26,6 +26,8 @@ const envSchema = z.object({
   JWT_REFRESH_TTL: z.string().trim().min(1).default('7d'),
 
   CLIENT_ORIGIN: z.string().optional(),
+  CORS_ORIGIN: z.string().optional(),
+  CLIENT_URL: z.string().optional(),
 
   COOKIE_SECURE: booleanString.optional(),
   COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('lax'),
@@ -54,6 +56,21 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
 });
+
+const PRODUCTION_FRONTEND_ORIGINS = Object.freeze([
+  'https://fitops-live.vercel.app',
+]);
+
+function isLocalhostOrigin(origin) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+}
+
+function normalizeOrigin(origin) {
+  return String(origin || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .toLowerCase();
+}
 
 function isRenderRuntime(source) {
   return (
@@ -99,12 +116,16 @@ export function loadEnv(source = process.env) {
     );
   }
 
-  const rawClientOrigin =
-    data.CLIENT_ORIGIN !== undefined && data.CLIENT_ORIGIN.trim() !== ''
-      ? data.CLIENT_ORIGIN
-      : isProduction
-        ? ''
-        : 'http://localhost:5173';
+  const configuredOriginRaw = [data.CLIENT_ORIGIN, data.CORS_ORIGIN, data.CLIENT_URL]
+    .find((val) => typeof val === 'string' && val.trim() !== '') || '';
+
+  const rawClientOrigin = configuredOriginRaw
+    ? configuredOriginRaw
+    : isProduction
+      ? onRender
+        ? PRODUCTION_FRONTEND_ORIGINS.join(',')
+        : ''
+      : 'http://localhost:5173';
 
   if (isProduction && !rawClientOrigin) {
     throw new Error(
@@ -112,9 +133,9 @@ export function loadEnv(source = process.env) {
     );
   }
 
-  const allowedOrigins = rawClientOrigin
+  let allowedOrigins = rawClientOrigin
     .split(',')
-    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   if (allowedOrigins.includes('*')) {
@@ -122,6 +143,19 @@ export function loadEnv(source = process.env) {
       'Invalid environment configuration: Wildcard (*) CLIENT_ORIGIN is not allowed with credentialed CORS'
     );
   }
+
+  // On Render production, never allow stale localhost origins and always include
+  // the exact deployed FitOps Live storefront origin (never wildcard).
+  if (isProduction && onRender) {
+    allowedOrigins = allowedOrigins.filter((origin) => !isLocalhostOrigin(origin));
+    for (const prodOrigin of PRODUCTION_FRONTEND_ORIGINS) {
+      if (!allowedOrigins.includes(prodOrigin)) {
+        allowedOrigins.push(prodOrigin);
+      }
+    }
+  }
+
+  allowedOrigins = Array.from(new Set(allowedOrigins));
 
   if (isProduction && allowedOrigins.length === 0) {
     throw new Error(
@@ -145,7 +179,7 @@ export function loadEnv(source = process.env) {
     isProduction,
     INSTANCE_ID: instanceId,
     TRUST_PROXY: trustProxy,
-    CLIENT_ORIGIN: rawClientOrigin,
+    CLIENT_ORIGIN: allowedOrigins.join(','),
     allowedOrigins,
     COOKIE_SECURE: cookieSecure,
   });

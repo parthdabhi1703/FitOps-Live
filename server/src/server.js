@@ -20,7 +20,7 @@ async function bootstrap() {
       trustProxy: env.TRUST_PROXY,
       cookieSecure: env.COOKIE_SECURE,
       cookieSameSite: env.COOKIE_SAME_SITE,
-      allowedOriginsCount: env.allowedOrigins.length,
+      allowedOrigins: env.allowedOrigins,
       notificationProvider: env.NOTIFICATION_PROVIDER,
       paymentMode: env.PAYMENT_MODE,
     });

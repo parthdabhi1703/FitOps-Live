@@ -132,11 +132,16 @@ After both services are deployed:
 
 ## G. CORS Setup
 
-- Express uses an explicit origin allowlist parsed from `CLIENT_ORIGIN`.
+- Canonical env var: **`CLIENT_ORIGIN`** (comma-separated exact origins; trailing slashes normalized). `CORS_ORIGIN` and `CLIENT_URL` are also accepted if `CLIENT_ORIGIN` is unset.
+- Production frontend origin: **`https://fitops-live.vercel.app`**.
 - Wildcard `*` is explicitly rejected at startup because `credentials: true` is enabled.
-- Allowed headers: `Content-Type`, `Authorization`.
-- Allowed methods: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`.
+- On Render production, stale `localhost` / `127.0.0.1` origins are automatically excluded while `https://fitops-live.vercel.app` is preserved; `localhost` remains supported in development and local Docker Compose.
+- `app.use(cors(corsOptions))` and `app.options('*', cors(corsOptions))` execute **before** rate limiters and all API routes.
+- Allowed headers: `Content-Type`, `Authorization`, `X-CSRF-Token`.
+- Allowed methods: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` (`optionsSuccessStatus: 204`).
+- Exposed headers: `X-FitOps-Instance`.
 - Disallowed browser origins receive HTTP `403 CORS_FORBIDDEN`.
+- `client/vercel.json` also rewrites `/api/:path*` to `https://fitops-backend.onrender.com/api/:path*`, making browser API requests and HttpOnly refresh cookies first-party on `https://fitops-live.vercel.app`.
 
 ---
 

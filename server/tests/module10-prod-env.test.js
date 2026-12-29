@@ -50,7 +50,7 @@ describe('Module 10: Production Environment & Health Readiness', () => {
     assert.equal(serviceEnv.INSTANCE_ID, 'fitops-backend');
   });
 
-  it('requires explicit CLIENT_ORIGIN in production and rejects localhost silent fallback', () => {
+  it('requires explicit CLIENT_ORIGIN in non-Render production and rejects localhost silent fallback', () => {
     assert.throws(
       () =>
         loadEnv({
@@ -59,6 +59,62 @@ describe('Module 10: Production Environment & Health Readiness', () => {
         }),
       /CLIENT_ORIGIN is required in production/
     );
+  });
+
+  it('on Render production, allows https://fitops-live.vercel.app, strips localhost, and supports CORS_ORIGIN/CLIENT_URL fallback', () => {
+    const env = loadEnv({
+      ...baseSecrets,
+      RENDER: 'true',
+      CLIENT_ORIGIN: 'http://localhost:5173, https://custom.fitops.app/',
+    });
+    assert.equal(env.allowedOrigins.includes('http://localhost:5173'), false);
+    assert.equal(env.allowedOrigins.includes('https://custom.fitops.app'), true);
+    assert.equal(env.allowedOrigins.includes('https://fitops-live.vercel.app'), true);
+
+    const aliasEnv = loadEnv({
+      ...baseSecrets,
+      NODE_ENV: 'production',
+      CORS_ORIGIN: 'https://fitops-live.vercel.app',
+    });
+    assert.deepEqual(aliasEnv.allowedOrigins, ['https://fitops-live.vercel.app']);
+
+    const devEnv = loadEnv({
+      ...baseSecrets,
+      NODE_ENV: 'development',
+    });
+    assert.deepEqual(devEnv.allowedOrigins, ['http://localhost:5173']);
+  });
+
+  it('handles OPTIONS preflight with credentials and X-CSRF-Token header and blocks disallowed origins', async () => {
+    const env = loadEnv({
+      ...baseSecrets,
+      RENDER: 'true',
+      CLIENT_ORIGIN: 'https://fitops-live.vercel.app',
+      COOKIE_SECURE: 'true',
+      COOKIE_SAME_SITE: 'none',
+    });
+    const app = createApp(env);
+
+    const preflightOk = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://fitops-live.vercel.app')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'Content-Type,Authorization,X-CSRF-Token');
+
+    assert.equal(preflightOk.status, 204);
+    assert.equal(
+      preflightOk.headers['access-control-allow-origin'],
+      'https://fitops-live.vercel.app'
+    );
+    assert.equal(preflightOk.headers['access-control-allow-credentials'], 'true');
+    assert.match(preflightOk.headers['access-control-allow-headers'] || '', /X-CSRF-Token/i);
+
+    const preflightBad = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://evil.example.com')
+      .set('Access-Control-Request-Method', 'POST');
+
+    assert.equal(preflightBad.status, 403);
   });
 
   it('reports actual production environment and configurable instance ID on /api/health without leaking secrets', async () => {
