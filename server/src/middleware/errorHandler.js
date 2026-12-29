@@ -57,12 +57,16 @@ export function errorHandler(err, req, res, _next) {
     return sendError(res, 403, 'CORS_FORBIDDEN', 'Origin not allowed by CORS policy');
   }
 
+  const isProd =
+    req.app?.get('env') === 'production' ||
+    process.env.NODE_ENV === 'production';
+
   logger.error('Unhandled error', {
     method: req.method,
     url: req.originalUrl,
     name: err?.name,
     message: err?.message,
-    stack: process.env.NODE_ENV === 'production' ? undefined : err?.stack,
+    ...(isProd ? {} : { stack: err?.stack }),
   });
 
   return sendError(

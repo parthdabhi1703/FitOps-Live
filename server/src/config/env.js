@@ -1,3 +1,4 @@
+import os from 'node:os';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
@@ -8,10 +9,10 @@ const booleanString = z
   .transform((value) => value === 'true');
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  NODE_ENV: z.enum(['development', 'production', 'test']).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
-  INSTANCE_ID: z.string().trim().min(1).default('api-local'),
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+  INSTANCE_ID: z.string().trim().min(1).optional(),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
 
   MONGO_URI: z.string().min(1, 'MONGO_URI is required'),
 
@@ -24,7 +25,7 @@ const envSchema = z.object({
   JWT_ACCESS_TTL: z.string().trim().min(1).default('15m'),
   JWT_REFRESH_TTL: z.string().trim().min(1).default('7d'),
 
-  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  CLIENT_ORIGIN: z.string().optional(),
 
   COOKIE_SECURE: booleanString.optional(),
   COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('lax'),
@@ -54,6 +55,30 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
 });
 
+function isRenderRuntime(source) {
+  return (
+    source.RENDER === 'true' ||
+    Boolean(source.RENDER_SERVICE_ID || source.RENDER_INSTANCE_ID)
+  );
+}
+
+function resolveInstanceId(source, nodeEnv) {
+  if (source.INSTANCE_ID && source.INSTANCE_ID.trim()) {
+    return source.INSTANCE_ID.trim();
+  }
+  if (source.RENDER_INSTANCE_ID && source.RENDER_INSTANCE_ID.trim()) {
+    return source.RENDER_INSTANCE_ID.trim();
+  }
+  if (source.RENDER_SERVICE_NAME && source.RENDER_SERVICE_NAME.trim()) {
+    return source.RENDER_SERVICE_NAME.trim();
+  }
+  if (nodeEnv === 'production') {
+    const host = os.hostname();
+    return host ? `api-${host}` : 'api-prod';
+  }
+  return nodeEnv === 'test' ? 'api-test' : 'api-dev';
+}
+
 export function loadEnv(source = process.env) {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
@@ -64,17 +89,31 @@ export function loadEnv(source = process.env) {
   }
 
   const data = parsed.data;
+  const onRender = isRenderRuntime(source);
+  const nodeEnv = data.NODE_ENV ?? (onRender ? 'production' : 'development');
+  const isProduction = nodeEnv === 'production';
 
-  if (
-    data.NODE_ENV === 'production' &&
-    data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET
-  ) {
+  if (isProduction && data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
     throw new Error(
       'Invalid environment configuration: JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ in production'
     );
   }
 
-  const allowedOrigins = data.CLIENT_ORIGIN.split(',')
+  const rawClientOrigin =
+    data.CLIENT_ORIGIN !== undefined && data.CLIENT_ORIGIN.trim() !== ''
+      ? data.CLIENT_ORIGIN
+      : isProduction
+        ? ''
+        : 'http://localhost:5173';
+
+  if (isProduction && !rawClientOrigin) {
+    throw new Error(
+      'Invalid environment configuration: CLIENT_ORIGIN is required in production'
+    );
+  }
+
+  const allowedOrigins = rawClientOrigin
+    .split(',')
     .map((origin) => origin.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
@@ -84,15 +123,29 @@ export function loadEnv(source = process.env) {
     );
   }
 
-  const cookieSecure = data.COOKIE_SECURE ?? data.NODE_ENV === 'production';
+  if (isProduction && allowedOrigins.length === 0) {
+    throw new Error(
+      'Invalid environment configuration: CLIENT_ORIGIN must include at least one allowed origin in production'
+    );
+  }
+
+  const cookieSecure = data.COOKIE_SECURE ?? isProduction;
   if (data.COOKIE_SAME_SITE === 'none' && !cookieSecure) {
     throw new Error(
       'Invalid environment configuration: COOKIE_SAME_SITE=none requires COOKIE_SECURE=true'
     );
   }
 
+  const trustProxy = data.TRUST_PROXY ?? (isProduction || onRender ? 1 : 0);
+  const instanceId = resolveInstanceId(source, nodeEnv);
+
   return Object.freeze({
     ...data,
+    NODE_ENV: nodeEnv,
+    isProduction,
+    INSTANCE_ID: instanceId,
+    TRUST_PROXY: trustProxy,
+    CLIENT_ORIGIN: rawClientOrigin,
     allowedOrigins,
     COOKIE_SECURE: cookieSecure,
   });

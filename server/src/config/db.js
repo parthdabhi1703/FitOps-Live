@@ -24,11 +24,14 @@ function attachConnectionListeners() {
   });
 }
 
-export async function connectDB(mongoUri) {
+export async function connectDB(mongoUri, { isProduction } = {}) {
   mongoose.set('strictQuery', true);
   attachConnectionListeners();
 
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd =
+    typeof isProduction === 'boolean'
+      ? isProduction
+      : process.env.NODE_ENV === 'production';
   await mongoose.connect(mongoUri, {
     serverSelectionTimeoutMS: isProd ? 10_000 : 5_000,
     connectTimeoutMS: 10_000,
@@ -40,6 +43,7 @@ export async function connectDB(mongoUri) {
 
   logger.info('MongoDB connected', {
     db: mongoose.connection.name,
+    poolMax: isProd ? 20 : 10,
   });
   return mongoose.connection;
 }

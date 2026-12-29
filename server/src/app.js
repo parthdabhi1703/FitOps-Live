@@ -38,6 +38,7 @@ export function createApp(env, { geminiClient = null, paymentFetchImpl } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('env', env.NODE_ENV);
   if (env.TRUST_PROXY > 0) {
     app.set('trust proxy', env.TRUST_PROXY);
   }

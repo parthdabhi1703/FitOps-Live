@@ -5,7 +5,9 @@ import { logger } from './utils/logger.js';
 
 async function bootstrap() {
   const env = getEnv();
-  await connectDB(env.MONGO_URI);
+  // Keep process.env.NODE_ENV aligned with validated runtime environment
+  process.env.NODE_ENV = env.NODE_ENV;
+  await connectDB(env.MONGO_URI, { isProduction: env.isProduction });
 
   const app = createApp(env);
   const HOST = '0.0.0.0';
@@ -15,6 +17,10 @@ async function bootstrap() {
       port: env.PORT,
       env: env.NODE_ENV,
       instanceId: env.INSTANCE_ID,
+      trustProxy: env.TRUST_PROXY,
+      cookieSecure: env.COOKIE_SECURE,
+      cookieSameSite: env.COOKIE_SAME_SITE,
+      allowedOriginsCount: env.allowedOrigins.length,
       notificationProvider: env.NOTIFICATION_PROVIDER,
       paymentMode: env.PAYMENT_MODE,
     });

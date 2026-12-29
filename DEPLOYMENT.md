@@ -53,18 +53,18 @@ Set these in the Render Dashboard (**Environment** tab). **Never commit real val
 
 | Variable | Example / Required Value | Notes |
 | --- | --- | --- |
-| `NODE_ENV` | `production` | Enables strict cookie & error redaction |
+| `NODE_ENV` | `production` | **Required on Render.** Disables stack traces, enforces secure cookie defaults, requires explicit `CLIENT_ORIGIN`, and enables production MongoDB pooling. Auto-defaults to `production` if Render runtime variables (`RENDER=true`) are detected. |
 | `NODE_VERSION` | `22.14.0` | Matches local & CI Node 22 |
-| `INSTANCE_ID` | `render-api-1` | Shown in `X-FitOps-Instance` & `/api/health` |
-| `TRUST_PROXY` | `1` | Required behind Render's TLS proxy |
-| `MONGO_URI` | `mongodb+srv://...` | Dedicated production Atlas URI |
+| `INSTANCE_ID` | `fitops-render-prod` | Shown in `X-FitOps-Instance` & `/api/health`. If omitted on Render, falls back to `RENDER_INSTANCE_ID` → `RENDER_SERVICE_NAME` → hostname (never `api-local`). |
+| `TRUST_PROXY` | `1` | Required behind Render's TLS proxy (defaults to `1` in production/Render). |
+| `MONGO_URI` | `mongodb+srv://...` | Dedicated production Atlas URI (**append `/fitops_prod` DB name**, not default `test`). |
 | `JWT_ACCESS_SECRET` | `<64-char random hex>` | Must be ≥ 32 chars & differ from refresh secret |
 | `JWT_REFRESH_SECRET` | `<64-char random hex>` | Must be ≥ 32 chars & differ from access secret |
 | `JWT_ACCESS_TTL` | `15m` | Short-lived access token |
 | `JWT_REFRESH_TTL` | `7d` | Rotated HttpOnly refresh token |
-| `CLIENT_ORIGIN` | `https://YOUR-APP.vercel.app` | Exact Vercel origin (comma-separate custom domains; **no wildcard `*`**) |
-| `COOKIE_SECURE` | `true` | Mandatory for HTTPS cross-origin cookies |
-| `COOKIE_SAME_SITE` | `none` | Required when Vercel & Render are on different domains |
+| `CLIENT_ORIGIN` | `https://YOUR-APP.vercel.app` | **Required in production.** Exact Vercel origin (comma-separate custom domains; **no wildcard `*`**). |
+| `COOKIE_SECURE` | `true` | Mandatory for HTTPS cross-origin cookies (defaults to `true` in production). |
+| `COOKIE_SAME_SITE` | `none` | Required when Vercel & Render are on different domains. |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Global API window |
 | `RATE_LIMIT_MAX` | `100` | Max requests per IP per window |
 | `AUTH_RATE_LIMIT_WINDOW_MS` | `900000` | Auth limiter window (15 min) |
@@ -229,7 +229,13 @@ Do **not** set `ALLOW_PRODUCTION_SEED=true` permanently in Render environment va
 
 ## M. Production Smoke Testing Checklist
 
-1. `GET https://YOUR-RENDER-BACKEND.onrender.com/api/health` → `200 OK`, `database: "connected"`, `ready: true`.
+1. `GET https://fitops-backend.onrender.com/api/health` → `200 OK`:
+   - `data.status: "ok"`
+   - `data.ready: true`
+   - `data.database: "connected"`
+   - `data.environment: "production"` (NOT `"development"`)
+   - `data.instanceId: "fitops-render-prod"` (or your Render instance/service ID — NOT `"api-local"`)
+   - Verify NO secrets, URIs, tokens, or stack traces appear in the response.
 2. Open `https://YOUR-APP.vercel.app/` over HTTPS.
 3. Verify direct URL reloads work: `/store`, `/fitness-tracker`, `/bmi-calculator`, `/store/orders`, `/store/tickets`, `/admin`.
 4. Register a customer, reload page, verify session persists via refresh cookie (or re-test with custom same-site domain).

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: fitops-live-api
+    name: fitops-backend
     runtime: node
     plan: free
     rootDir: server
@@ -14,7 +14,7 @@ services:
       - key: NODE_VERSION
         value: 22.14.0
       - key: INSTANCE_ID
-        value: render-api-1
+        value: fitops-render-prod
       - key: TRUST_PROXY
         value: "1"
       - key: MONGO_URI
