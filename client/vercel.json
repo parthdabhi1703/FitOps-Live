@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://fitops-backend.onrender.com/api/:path*"
+    },
+    {
       "source": "/((?!assets/|icons/|images/|api/|sw\\.js|offline\\.html|fittrack-app\\.html|manifest\\.webmanifest|fittrack\\.webmanifest).*)",
       "destination": "/index.html"
     }
