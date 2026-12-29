@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F97316" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FitTrack Pro" />
+    <link rel="manifest" href="/fittrack.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/fittrack-180.png" />
+    <link rel="icon" type="image/png" href="/icons/fittrack-192.png" />
+    <title>Install FitTrack Pro</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+        background: #F8FAFC;
+        color: #1E293B;
+        padding: 20px;
+      }
+      .card {
+        width: 100%;
+        max-width: 440px;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 24px;
+        padding: 28px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+      .icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        margin: 0 auto 14px;
+        display: block;
+      }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { font-size: 14px; color: #64748B; line-height: 1.5; margin: 0 0 18px; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        margin-bottom: 10px;
+      }
+      .btn-primary { background: #F97316; color: #FFFFFF; }
+      .btn-primary:hover { background: #EA580C; }
+      .btn-secondary { background: #F1F5F9; color: #334155; }
+      .hint {
+        display: none;
+        background: #FFF7ED;
+        border: 1px solid #FED7AA;
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 12px;
+        color: #9A3412;
+        text-align: left;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="/icons/fittrack-192.png" alt="FitTrack Pro icon" class="icon" />
+      <h1>FitTrack Pro</h1>
+      <p>Install this dedicated FitTrack Pro web app identity launching directly at <strong>/fitness-tracker</strong>.</p>
+      <div id="hint" class="hint"></div>
+      <button id="installBtn" type="button" class="btn btn-primary">Install FitTrack Pro</button>
+      <a href="/fitness-tracker" class="btn btn-secondary">Back to FitTrack Pro</a>
+    </main>
+
+    <script>
+      let deferred = null;
+      const btn = document.getElementById('installBtn');
+      const hint = document.getElementById('hint');
+
+      const ua = navigator.userAgent || '';
+      const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isIosSafari = isIos && /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+      const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+
+      if (isStandalone) {
+        location.replace('/fitness-tracker');
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferred = e;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferred = null;
+        hint.style.display = 'block';
+        hint.textContent = 'FitTrack Pro installed! You can now launch it from your home screen or apps menu.';
+        btn.style.display = 'none';
+      });
+
+      btn.addEventListener('click', async () => {
+        if (deferred) {
+          deferred.prompt();
+          await deferred.userChoice.catch(() => {});
+          deferred = null;
+          return;
+        }
+        hint.style.display = 'block';
+        if (isIosSafari) {
+          hint.innerHTML = '<strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong>, then choose <strong>Add to Home Screen</strong>.';
+        } else {
+          hint.innerHTML = 'To install on this browser, click the <strong>Install</strong> icon in the address bar or open the browser menu (<strong>⋮</strong>) and choose <strong>Install FitTrack Pro</strong>. Note: Some browsers allow only one installed web app per origin; if FitOps Lite is already installed, use its <strong>Tracker</strong> shortcut.';
+        }
+      });
+    </script>
+  </body>
+</html>

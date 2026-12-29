@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" fill="none">
+  <rect width="600" height="480" fill="#f1f5f4"/>
+  <circle cx="300" cy="240" r="155" fill="#d1fae5" fill-opacity="0.65"/>
+  <ellipse cx="300" cy="390" rx="115" ry="18" fill="#0f172a" fill-opacity="0.12"/>
+  <rect x="208" y="108" width="184" height="276" rx="22" fill="#0f172a"/>
+  <rect x="224" y="78" width="152" height="38" rx="12" fill="#1e293b"/>
+  <rect x="208" y="182" width="184" height="122" fill="#059669"/>
+  <text x="300" y="232" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="4" fill="#d1fae5">PROTEIN</text>
+  <text x="300" y="268" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="800" fill="#ffffff">ISOPRO</text>
+  <rect x="222" y="128" width="10" height="228" rx="5" fill="#ffffff" fill-opacity="0.18"/>
+</svg>

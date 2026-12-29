@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" fill="none">
+  <rect width="600" height="480" fill="#ecf5f1"/>
+  <circle cx="300" cy="240" r="160" fill="#6ee7b7" fill-opacity="0.28"/>
+  <circle cx="300" cy="240" r="112" stroke="#059669" stroke-width="10" stroke-opacity="0.25"/>
+  <path d="M300 128 A112 112 0 1 1 206 300" stroke="#059669" stroke-width="10" stroke-linecap="round"/>
+  <text x="300" y="232" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="3" fill="#047857">WELLNESS</text>
+  <text x="300" y="268" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="800" fill="#0f172a">PROGRAMS</text>
+</svg>

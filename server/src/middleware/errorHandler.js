@@ -1,0 +1,74 @@
+import { ZodError } from 'zod';
+import { ApiError } from '../utils/ApiError.js';
+import { sendError } from '../utils/apiResponse.js';
+import { logger } from '../utils/logger.js';
+
+export function errorHandler(err, req, res, _next) {
+  if (err instanceof ApiError) {
+    return sendError(res, err.statusCode, err.code, err.message, err.details);
+  }
+
+  if (err instanceof ZodError) {
+    const details = err.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+    return sendError(res, 422, 'VALIDATION_ERROR', 'Request validation failed', details);
+  }
+
+  // Malformed JSON body
+  if (err?.type === 'entity.parse.failed') {
+    return sendError(res, 400, 'INVALID_JSON', 'Malformed JSON request body');
+  }
+
+  // Mongoose invalid ObjectId
+  if (err?.name === 'CastError') {
+    return sendError(res, 400, 'INVALID_ID', `Invalid value for ${err.path}`);
+  }
+
+  // Mongoose validation error
+  if (err?.name === 'ValidationError') {
+    const details = Object.values(err.errors || {}).map((e) => ({
+      path: e.path,
+      message: e.message,
+    }));
+    return sendError(res, 422, 'VALIDATION_ERROR', 'Database validation failed', details);
+  }
+
+  // MongoDB duplicate key
+  if (err?.code === 11000) {
+    const fields = Object.keys(err.keyPattern || {});
+    return sendError(
+      res,
+      409,
+      'DUPLICATE_KEY',
+      `A record with that ${fields.join(', ') || 'value'} already exists`,
+      fields
+    );
+  }
+
+  // JWT errors
+  if (err?.name === 'JsonWebTokenError' || err?.name === 'TokenExpiredError') {
+    return sendError(res, 401, 'INVALID_TOKEN', 'Authentication token is invalid or expired');
+  }
+
+  // CORS rejection
+  if (err?.message === 'Origin not allowed by CORS') {
+    return sendError(res, 403, 'CORS_FORBIDDEN', 'Origin not allowed by CORS policy');
+  }
+
+  logger.error('Unhandled error', {
+    method: req.method,
+    url: req.originalUrl,
+    name: err?.name,
+    message: err?.message,
+    stack: process.env.NODE_ENV === 'production' ? undefined : err?.stack,
+  });
+
+  return sendError(
+    res,
+    500,
+    'INTERNAL_ERROR',
+    'An unexpected server error occurred'
+  );
+}
