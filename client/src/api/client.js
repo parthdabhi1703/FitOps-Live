@@ -1,8 +1,29 @@
-const API_BASE = (
-  import.meta.env.VITE_API_URL ||
-  import.meta.env.VITE_API_BASE_URL ||
-  '/api'
-).replace(/\/$/, '');
+export function normalizeApiBase(raw) {
+  let base = String(raw || '').trim();
+  if (!base) return '/api';
+  base = base.replace(/\/+$/, '');
+  // Collapse accidental duplicate trailing /api segments
+  while (base.endsWith('/api/api')) {
+    base = base.slice(0, -4);
+  }
+  // Append /api when an absolute backend origin is provided without the prefix
+  if (/^https?:\/\//i.test(base) && !base.endsWith('/api')) {
+    base = `${base}/api`;
+  }
+  return base || '/api';
+}
+
+function normalizeRequestPath(path) {
+  const normalized = String(path || '').startsWith('/') ? String(path) : `/${path}`;
+  if (API_BASE.endsWith('/api') && (normalized === '/api' || normalized.startsWith('/api/'))) {
+    return normalized.slice(4) || '/';
+  }
+  return normalized;
+}
+
+const API_BASE = normalizeApiBase(
+  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
+);
 
 let accessToken = null;
 let refreshPromise = null;
@@ -80,7 +101,8 @@ export async function apiRequest(path, options = {}) {
     finalHeaders.Authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const requestPath = normalizeRequestPath(path);
+  const response = await fetch(`${API_BASE}${requestPath}`, {
     method,
     headers: finalHeaders,
     credentials: 'include',
@@ -89,7 +111,7 @@ export async function apiRequest(path, options = {}) {
 
   recordInstanceHeader(response);
 
-  if (response.status === 401 && auth && retryOn401 && !path.startsWith('/auth/')) {
+  if (response.status === 401 && auth && retryOn401 && !requestPath.startsWith('/auth/')) {
     const refreshed = await performRefresh();
     if (refreshed?.accessToken) {
       return apiRequest(path, { ...options, retryOn401: false });
@@ -109,6 +131,8 @@ export async function apiRequest(path, options = {}) {
 
   return payload;
 }
+
+export { API_BASE };
 
 export async function trySilentRefresh() {
   return performRefresh();
