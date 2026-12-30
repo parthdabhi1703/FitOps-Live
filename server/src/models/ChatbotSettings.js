@@ -32,6 +32,11 @@ const chatbotSettingsSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    successCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     totalErrors: {
       type: Number,
       default: 0,
@@ -41,6 +46,26 @@ const chatbotSettingsSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+    rateLimitErrors: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    timeoutErrors: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalLatencyMs: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastErrorType: {
+      type: String,
+      default: '',
+      maxlength: 60,
     },
     lastErrorMessage: {
       type: String,

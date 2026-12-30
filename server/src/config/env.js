@@ -46,9 +46,11 @@ const envSchema = z.object({
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().trim().optional().default(''),
   WHATSAPP_APP_SECRET: z.string().trim().optional().default(''),
 
-  // Gemini AI (server-side only — never expose to React)
+  // Keep default Gemini model verified and low-latency; always overridable via GEMINI_MODEL
   GEMINI_API_KEY: z.string().trim().optional().default(''),
-  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(12_000),
+  GEMINI_CACHE_TTL_MS: z.coerce.number().int().min(0).max(300_000).default(30_000),
 
   // Payments (simulated | razorpay_test | razorpay_live — secrets stay server-side)
   PAYMENT_MODE: z.enum(['simulated', 'razorpay_test', 'razorpay_live']).default('simulated'),

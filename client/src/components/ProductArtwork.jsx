@@ -32,6 +32,7 @@ export function ProductArtwork({ product, className = 'h-full w-full object-cove
       src={src}
       alt={product?.name || 'FitOps product'}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

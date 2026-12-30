@@ -106,14 +106,25 @@ export function AdminChatbotPage() {
             <StatCard
               title="Total Chat Requests"
               value={data.stats.totalRequests}
-              subtitle={`Model: ${data.model}`}
+              subtitle={`Success: ${data.stats.successCount ?? 0} · Model: ${data.model}`}
               icon={Bot}
               tone="sky"
             />
             <StatCard
+              title="Avg Gemini Latency"
+              value={
+                data.stats.avgResponseTimeMs > 0
+                  ? `${data.stats.avgResponseTimeMs} ms`
+                  : '—'
+              }
+              subtitle={`Timeout guard: ${data.timeoutMs || 12000} ms`}
+              icon={Activity}
+              tone="emerald"
+            />
+            <StatCard
               title="Fallback Responses"
               value={data.stats.fallbackCount}
-              subtitle="Missing key, quota, or API errors"
+              subtitle={`Rate limits: ${data.stats.rateLimitErrors ?? 0} · Timeouts: ${data.stats.timeoutErrors ?? 0}`}
               icon={Sparkles}
               tone="amber"
             />
@@ -128,13 +139,33 @@ export function AdminChatbotPage() {
               icon={AlertTriangle}
               tone={data.stats.totalErrors > 0 ? 'rose' : 'slate'}
             />
-            <StatCard
-              title="API Key Status"
-              value={data.apiKeyConfigured ? 'Set' : 'Missing'}
-              subtitle="Server env only (hidden)"
-              icon={data.apiKeyConfigured ? CheckCircle2 : Activity}
-              tone={data.apiKeyConfigured ? 'emerald' : 'amber'}
-            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+              <CheckCircle2
+                className={`h-4 w-4 ${data.apiKeyConfigured ? 'text-emerald-600' : 'text-amber-500'}`}
+              />
+              API Key: {data.apiKeyConfigured ? 'Configured (server env only)' : 'Missing'}
+            </span>
+            <span className="text-slate-300">|</span>
+            <span>Model: <strong className="font-mono text-slate-800">{data.model}</strong></span>
+            <span className="text-slate-300">|</span>
+            <span>
+              Last Success:{' '}
+              <strong className="text-slate-800">
+                {data.stats.lastSuccessAt ? formatDateTime(data.stats.lastSuccessAt) : 'Not yet'}
+              </strong>
+            </span>
+            {data.stats.lastErrorType && (
+              <>
+                <span className="text-slate-300">|</span>
+                <span>
+                  Last Error Type:{' '}
+                  <strong className="font-mono text-rose-700">{data.stats.lastErrorType}</strong>
+                </span>
+              </>
+            )}
           </div>
 
           <form onSubmit={handleSave} className="card space-y-5 p-6">

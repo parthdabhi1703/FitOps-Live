@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'fitops-static-v2';
+const CACHE_VERSION = 'fitops-static-v3';
 const STATIC_SHELL = [
   '/',
   '/index.html',
@@ -11,6 +11,7 @@ const STATIC_SHELL = [
   '/icons/fittrack-192.png',
   '/icons/fittrack-512.png',
   '/images/hero-fitness.svg',
+  '/images/hero-products.svg',
   '/images/cat-protein.svg',
   '/images/cat-supplements.svg',
   '/images/cat-equipment.svg',

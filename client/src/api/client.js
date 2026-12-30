@@ -91,7 +91,15 @@ async function performRefresh() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, auth = true, retryOn401 = true, headers = {} } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = true,
+    retryOn401 = true,
+    headers = {},
+    signal: externalSignal,
+    timeoutMs = 0,
+  } = options;
 
   const finalHeaders = { ...headers };
   if (body !== undefined) {
@@ -102,12 +110,56 @@ export async function apiRequest(path, options = {}) {
   }
 
   const requestPath = normalizeRequestPath(path);
-  const response = await fetch(`${API_BASE}${requestPath}`, {
-    method,
-    headers: finalHeaders,
-    credentials: 'include',
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  let timeoutId;
+  let timedOut = false;
+  const controller = externalSignal || timeoutMs > 0 ? new AbortController() : null;
+
+  const onExternalAbort = () => controller?.abort();
+  if (externalSignal && controller) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  if (timeoutMs > 0 && controller) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${requestPath}`, {
+      method,
+      headers: finalHeaders,
+      credentials: 'include',
+      ...(controller ? { signal: controller.signal } : {}),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      if (timedOut) {
+        throw new ApiClientError(
+          'Request timed out. Please try again.',
+          408,
+          'TIMEOUT'
+        );
+      }
+      throw new ApiClientError('Request was cancelled.', 0, 'ABORTED');
+    }
+    throw new ApiClientError(
+      'Unable to reach the server. Please check your internet connection and try again.',
+      0,
+      'NETWORK_ERROR'
+    );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (externalSignal && controller) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 
   recordInstanceHeader(response);
 

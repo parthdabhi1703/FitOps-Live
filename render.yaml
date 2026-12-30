@@ -60,7 +60,9 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-3.8-flash
+        value: gemini-2.5-flash
+      - key: GEMINI_TIMEOUT_MS
+        value: "12000"
       - key: PAYMENT_MODE
         value: simulated
       - key: RAZORPAY_KEY_ID

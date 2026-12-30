@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Eye, ShoppingBag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { Badge } from './Badge';
 import { getPricingMeta, PriceDisplay } from './PriceDisplay';
 import { ProductArtwork } from './ProductArtwork';
 
-export function ProductCard({ product, onAdd }) {
+export const ProductCard = memo(function ProductCard({ product, onAdd }) {
   const { t } = useTranslation();
   const outOfStock = product.stock === 0;
   const lowStock = product.stock > 0 && product.stock <= 10;
@@ -83,4 +84,4 @@ export function ProductCard({ product, onAdd }) {
       </div>
     </article>
   );
-}
+});

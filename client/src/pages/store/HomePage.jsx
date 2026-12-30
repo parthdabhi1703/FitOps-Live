@@ -8,7 +8,7 @@ import {
   Truck,
   Zap,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
@@ -108,10 +108,13 @@ export function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  function handleAdd(product) {
-    // Opens the shared right-side CartDrawer automatically
-    addItem(product, 1);
-  }
+  const handleAdd = useCallback(
+    (product) => {
+      // Opens the shared right-side CartDrawer automatically
+      addItem(product, 1);
+    },
+    [addItem]
+  );
 
   const featured = products.slice(0, 4);
   const bestSellers = [...products]
@@ -127,53 +130,81 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <img
-          src="/images/hero-fitness.svg"
-          alt="FitOps Lite fitness nutrition and equipment"
-          className="absolute inset-0 h-full w-full object-cover object-right opacity-90"
+      {/* Hero Banner — Mobile-first single column, balanced tablet, two-column desktop */}
+      <section className="relative overflow-x-clip overflow-y-hidden bg-gradient-to-br from-[#0b1220] via-[#0f2922] to-[#064e3b] text-white">
+        {/* Decorative ambient rings (strictly non-interactive background layer) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl md:right-8 md:top-1/2 md:h-[420px] md:w-[420px] md:-translate-y-1/2"
         />
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
-          <div className="max-w-xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-emerald-300 sm:text-xs">
-              <Zap className="h-3.5 w-3.5" />
-              Live Inventory · Transparent Pricing
-            </span>
-            <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight sm:mt-5 sm:text-5xl lg:text-6xl">
-              {t('hero.title1')}
-              <span className="block text-emerald-400">{t('hero.title2')}</span>
-            </h1>
-            <p className="mt-3.5 text-sm leading-relaxed text-slate-300 sm:mt-5 sm:text-lg">
-              {t('hero.subtitle')}
-            </p>
-            <div className="mt-6 grid grid-cols-1 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
-              <Link
-                to="/store"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
-              >
-                {t('hero.shopCta')}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/fitness-tracker"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
-              >
-                {t('hero.trackerCta')}
-              </Link>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-20 h-64 w-64 rounded-full border border-emerald-400/15 md:h-96 md:w-96"
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl py-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:py-12 md:py-16 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:grid-rows-[auto_auto] md:items-center md:gap-x-8 md:gap-y-5 lg:gap-x-12 lg:gap-y-6">
+            {/* Text header block: Mobile 1st, Tablet/Desktop left top */}
+            <div className="text-center md:col-span-6 md:col-start-1 md:row-start-1 md:self-end md:text-left lg:col-span-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-emerald-300 sm:text-xs">
+                <Zap className="h-3.5 w-3.5 shrink-0" />
+                Live Inventory · Transparent Pricing
+              </span>
+              <h1 className="mt-4 font-bold leading-[1.08] tracking-tight [font-size:clamp(2rem,8.8vw,2.625rem)] sm:mt-5 md:[font-size:clamp(2.35rem,4.6vw,3.25rem)] lg:[font-size:clamp(3rem,4.8vw,3.9rem)]">
+                {t('hero.title1')}
+                <span className="block text-emerald-400">{t('hero.title2')}</span>
+              </h1>
+              <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-slate-200 sm:mt-4 sm:text-base md:mx-0 lg:mt-5 lg:text-lg">
+                {t('hero.subtitle')}
+              </p>
             </div>
-            <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-5 text-[11px] text-slate-300 sm:mt-10 sm:flex sm:flex-wrap sm:gap-8 sm:pt-6 sm:text-xs">
-              <div>
-                <p className="text-lg font-bold text-white sm:text-xl">100%</p>
-                <p>Server-verified totals</p>
+
+            {/* Product illustration block: isolated container, never overlaps text or CTAs */}
+            <div className="relative flex w-full items-center justify-center py-1 md:col-span-6 md:col-start-7 md:row-span-2 md:row-start-1 md:py-0 lg:col-span-6">
+              <div className="relative mx-auto aspect-[640/520] w-[clamp(210px,72vw,310px)] md:w-full md:max-w-[350px] lg:max-w-[540px]">
+                <img
+                  src="/images/hero-products.svg"
+                  alt="FitOps Lite whey protein isolate, dumbbell, and steel shaker"
+                  width="640"
+                  height="520"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="h-full w-full object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.4)]"
+                />
               </div>
-              <div>
-                <p className="text-lg font-bold text-white sm:text-xl">₹1,999+</p>
-                <p>Free shipping threshold</p>
+            </div>
+
+            {/* CTAs & trust indicators: Mobile below illustration, Tablet/Desktop left bottom */}
+            <div className="md:col-span-6 md:col-start-1 md:row-start-2 md:self-start lg:col-span-6">
+              <div className="grid grid-cols-1 gap-3 sm:mx-auto sm:max-w-md md:mx-0 md:flex md:max-w-none md:flex-wrap">
+                <Link
+                  to="/store"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:text-[15px]"
+                >
+                  {t('hero.shopCta')}
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+                <Link
+                  to="/fitness-tracker"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:text-[15px]"
+                >
+                  {t('hero.trackerCta')}
+                </Link>
               </div>
-              <div>
-                <p className="text-lg font-bold text-white sm:text-xl">24/7</p>
-                <p>FitBuddy AI + ticket support</p>
+              <div className="mt-6 grid grid-cols-3 gap-2.5 border-t border-white/15 pt-5 text-center text-[11px] leading-snug text-slate-200 sm:gap-5 sm:text-xs md:mt-8 md:flex md:flex-wrap md:gap-8 md:pt-6 md:text-left">
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-white sm:text-lg lg:text-xl">100%</p>
+                  <p className="mt-0.5 text-slate-300">Server-verified totals</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-white sm:text-lg lg:text-xl">₹1,999+</p>
+                  <p className="mt-0.5 text-slate-300">Free shipping threshold</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-white sm:text-lg lg:text-xl">24/7</p>
+                  <p className="mt-0.5 text-slate-300">FitBuddy AI + ticket support</p>
+                </div>
               </div>
             </div>
           </div>
@@ -211,6 +242,10 @@ export function HomePage() {
                 <img
                   src={cat.image}
                   alt={cat.title}
+                  width="400"
+                  height="320"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
               </div>

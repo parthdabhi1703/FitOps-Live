@@ -97,6 +97,11 @@ const resources = {
         confirmTicketBtn: 'Confirm & Create Ticket',
         signInToContinue: 'Sign in to Continue',
         dismiss: 'Dismiss',
+        retry: 'Retry',
+        timeoutError:
+          'FitBuddy AI took too long to respond. Please tap Retry or visit Support Tickets.',
+        requestFailed:
+          "I'm temporarily unable to reach the server. Please tap Retry or visit the Support page.",
       },
       bmi: {
         modalTitle: 'Your Free Health Checkup Report',
@@ -230,6 +235,11 @@ const resources = {
         confirmTicketBtn: 'पुष्टि करें और टिकट बनाएं',
         signInToContinue: 'आगे बढ़ने के लिए साइन इन करें',
         dismiss: 'हटाएं',
+        retry: 'पुनः प्रयास करें',
+        timeoutError:
+          'FitBuddy AI ने जवाब देने में अधिक समय लिया। कृपया पुनः प्रयास करें या सहायता पृष्ठ पर जाएं।',
+        requestFailed:
+          'सर्वर से अस्थायी रूप से संपर्क नहीं हो पा रहा है। कृपया पुनः प्रयास करें।',
       },
       bmi: {
         modalTitle: 'आपकी मुफ़्त हेल्थ चेकअप रिपोर्ट',
@@ -363,6 +373,11 @@ const resources = {
         confirmTicketBtn: 'પુષ્ટિ કરો અને ટિકિટ બનાવો',
         signInToContinue: 'આગળ વધવા સાઇન ઇન કરો',
         dismiss: 'બંધ કરો',
+        retry: 'ફરી પ્રયાસ કરો',
+        timeoutError:
+          'FitBuddy AI એ જવાબ આપવામાં વધુ સમય લીધો. કૃપા કરીને ફરી પ્રયાસ કરો અથવા સપોર્ટ પેજ પર જાઓ.',
+        requestFailed:
+          'સર્વર સાથે અસ્થાયી રૂપે સંપર્ક થઈ શક્યો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.',
       },
       bmi: {
         modalTitle: 'તમારો ફ્રી હેલ્થ ચેકઅપ રિપોર્ટ',
